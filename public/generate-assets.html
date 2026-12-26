@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gerar Assets - Mundo dos Animais</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f1f5f9; min-height: 100vh; padding: 2rem; }
+    .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 1rem; padding: 2rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+    h1 { color: #14532d; margin-bottom: 0.5rem; font-size: 1.75rem; }
+    p { color: #475569; margin-bottom: 2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .card { border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.5rem; background: #fafafa; }
+    .card h3 { color: #166534; margin-bottom: 1rem; font-size: 1rem; }
+    .preview { width: 100%; aspect-ratio: 1; border-radius: 0.5rem; border: 1px solid #e2e8f0; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 1rem; }
+    .preview img, .preview canvas { max-width: 100%; max-height: 100%; }
+    .og-preview { aspect-ratio: 1200/630; }
+    button { background: #16a34a; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; transition: background 0.2s; width: 100%; font-size: 0.9rem; }
+    button:hover { background: #15803d; }
+    button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .sizes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .size-tag { background: #dcfce7; color: #166534; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+    .status { margin-top: 1rem; padding: 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; display: none; }
+    .status.success { display: block; background: #dcfce7; color: #166534; }
+    .status.error { display: block; background: #fee2e2; color: #991b1b; }
+    .logo-input { margin-bottom: 1.5rem; }
+    .logo-input label { display: block; font-weight: 500; color: #374151; margin-bottom: 0.5rem; }
+    .logo-input input { width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎨 Gerador de Assets - Mundo dos Animais</h1>
+    <p>Use esta página para gerar a imagem Open Graph (1200x630) e os favicons a partir da logo da loja.</p>
+
+    <div class="logo-input">
+      <label>Logo da loja (arquivo local ou URL):</label>
+      <input type="file" id="logoFile" accept="image/*" onchange="loadLogoFile(event)" />
+      <p style="font-size: 0.8rem; color: #6b7280; margin-top: 0.5rem;">Ou use a logo já disponível: <code>/image copy.png</code></p>
+    </div>
+
+    <div class="grid">
+      <!-- Open Graph Image -->
+      <div class="card">
+        <h3>📱 Open Graph / WhatsApp (1200×630)</h3>
+        <div class="preview og-preview" id="ogPreview">
+          <canvas id="ogCanvas" width="1200" height="630"></canvas>
+        </div>
+        <button id="btnGenerateOG" onclick="generateOG()">Gerar Imagem OG</button>
+        <button id="btnDownloadOG" onclick="downloadOG()" disabled>Baixar og-image.png</button>
+        <div class="status" id="ogStatus"></div>
+      </div>
+
+      <!-- Favicons -->
+      <div class="card">
+        <h3>🌐 Favicons</h3>
+        <div class="preview" id="faviconPreview">
+          <canvas id="faviconCanvas" width="512" height="512"></canvas>
+        </div>
+        <div class="sizes">
+          <span class="size-tag">16×16</span>
+          <span class="size-tag">32×32</span>
+          <span class="size-tag">180×180 (Apple)</span>
+          <span class="size-tag">512×512 (PWA)</span>
+        </div>
+        <button id="btnGenerateFavicons" onclick="generateFavicons()">Gerar Favicons</button>
+        <button id="btnDownloadFavicons" onclick="downloadFavicons()" disabled>Baixar favicons.zip</button>
+        <div class="status" id="faviconStatus"></div>
+      </div>
+    </div>
+
+    <hr style="margin: 2rem 0; border-color: #e2e8f0;" />
+
+    <h2 style="color: #14532d; margin-bottom: 1rem;">Como usar:</h2>
+    <ol style="color: #475569; line-height: 2; padding-left: 1.5rem;">
+      <li>Clique em <strong>"Gerar Imagem OG"</strong> para criar a imagem de compartilhamento (1200×630)</li>
+      <li>Clique em <strong>"Baixar og-image.png"</strong> e salve na pasta <code>public/</code></li>
+      <li>Clique em <strong>"Gerar Favicons"</strong> para criar todos os tamanhos</li>
+      <li>Clique em <strong>"Baixar favicons.zip"</strong>, extraia e coloque os arquivos na pasta <code>public/</code></li>
+      <li>Atualize o <code>index.html</code> com as tags corretas (veja exemplo abaixo)</li>
+    </ol>
+
+    <details style="margin-top: 1.5rem;">
+      <summary style="cursor: pointer; font-weight: 600; color: #14532d;">Ver tags HTML recomendadas para index.html</summary>
+      <pre style="background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin-top: 1rem; font-size: 0.85rem;"><code>&lt;!-- Favicons --&gt;
+&lt;link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" /&gt;
+&lt;link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" /&gt;
+&lt;link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" /&gt;
+&lt;link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png" /&gt;
+&lt;link rel="manifest" href="/site.webmanifest" /&gt;
+
+&lt;!-- Open Graph --&gt;
+&lt;meta property="og:image" content="/og-image.png" /&gt;
+&lt;meta property="og:image:width" content="1200" /&gt;
+&lt;meta property="og:image:height" content="630" /&gt;</code></pre>
+    </details>
+  </div>
+
+  <script type="module">
+    let logoImage = null;
+    let logoLoaded = false;
+
+    // Tenta carregar a logo padrão automaticamente
+    async function loadDefaultLogo() {
+      try {
+        const response = await fetch('/image copy.png');
+        const blob = await response.blob();
+        logoImage = await createImageBitmap(blob);
+        logoLoaded = true;
+        drawPreviews();
+      } catch (e) {
+        console.log('Logo padrão não encontrada, aguardando upload...');
+      }
+    }
+
+    function loadLogoFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        logoImage = img;
+        logoLoaded = true;
+        drawPreviews();
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    function drawPreviews() {
+      if (!logoLoaded || !logoImage) return;
+
+      // Preview OG
+      const ogCanvas = document.getElementById('ogCanvas');
+      const ogCtx = ogCanvas.getContext('2d');
+      drawOGImage(ogCtx);
+      document.getElementById('btnDownloadOG').disabled = false;
+
+      // Preview Favicon
+      const favCanvas = document.getElementById('faviconCanvas');
+      const favCtx = favCanvas.getContext('2d');
+      drawFaviconPreview(favCtx);
+      document.getElementById('btnDownloadFavicons').disabled = false;
+    }
+
+    function drawOGImage(ctx) {
+      const W = 1200, H = 630;
+      // Fundo gradiente verde
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0, '#14532d');
+      grad.addColorStop(1, '#166534');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Logo centralizada
+      const logoSize = Math.min(W, H) * 0.35;
+      const logoX = (W - logoSize) / 2;
+      const logoY = (H - logoSize) / 2 - 40;
+      ctx.drawImage(logoImage, logoX, logoY, logoSize, logoSize);
+
+      // Texto "Mundo dos Animais"
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 48px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Mundo dos Animais', W / 2, logoY + logoSize + 70);
+
+      // Subtítulo
+      ctx.font = '24px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#bbf7d0';
+      ctx.fillText('Pet Shop & Rações • Jaboatão dos Guararapes', W / 2, logoY + logoSize + 115);
+
+      // Avaliação
+      ctx.font = '20px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('⭐ 4,9 no Google • 44 avaliações', W / 2, logoY + logoSize + 155);
+
+      // Badge entrega
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fillRect(W/2 - 150, H - 100, 300, 60, 30);
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 20px Inter, system-ui, sans-serif';
+      ctx.fillText('🚚 Entrega a domicílio  •  🏪 Retirada na loja', W / 2, H - 55);
+    }
+
+    function drawFaviconPreview(ctx) {
+      const size = 512;
+      // Fundo verde
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#14532d');
+      grad.addColorStop(1, '#166534');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Logo centralizada com padding
+      const padding = size * 0.15;
+      const logoSize = size - padding * 2;
+      ctx.drawImage(logoImage, padding, padding, logoSize, logoSize);
+    }
+
+    function generateOG() {
+      const canvas = document.getElementById('ogCanvas');
+      const ctx = canvas.getContext('2d');
+      drawOGImage(ctx);
+      showStatus('ogStatus', 'Imagem OG gerada! Clique em "Baixar og-image.png".', true);
+    }
+
+    function downloadOG() {
+      const canvas = document.getElementById('ogCanvas');
+      const link = document.createElement('a');
+      link.download = 'og-image.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function generateFavicons() {
+      showStatus('faviconStatus', 'Favicons gerados! Clique em "Baixar favicons.zip".', true);
+    }
+
+    async function downloadFavicons() {
+      const canvas = document.getElementById('faviconCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // Gerar todos os tamanhos
+      const sizes = [16, 32, 180, 512];
+      const zip = new JSZip();
+
+      for (const size of sizes) {
+        const smallCanvas = document.createElement('canvas');
+        smallCanvas.width = size;
+        smallCanvas.height = size;
+        const smallCtx = smallCanvas.getContext('2d');
+        smallCtx.drawImage(canvas, 0, 0, size, size);
+
+        const blob = await new Promise(resolve => smallCanvas.toBlob(resolve, 'image/png'));
+        let filename = '';
+        if (size === 16) filename = 'favicon-16x16.png';
+        else if (size === 32) filename = 'favicon-32x32.png';
+        else if (size === 180) filename = 'apple-touch-icon.png';
+        else if (size === 512) filename = 'favicon-512x512.png';
+        zip.file(filename, blob);
+      }
+
+      // site.webmanifest
+      const manifest = {
+        name: 'Mundo dos Animais',
+        short_name: 'Mundo Animais',
+        description: 'Pet Shop em Jaboatão dos Guararapes - Rações, acessórios e mais',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#ffffff',
+        theme_color: '#166534',
+        icons: [
+          { src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: '/favicon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      zip.file('site.webmanifest', JSON.stringify(manifest, null, 2));
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      const link = document.createElement('a');
+      link.download = 'favicons.zip';
+      link.href = URL.createObjectURL(content);
+      link.click();
+    }
+
+    function showStatus(id, message, success) {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.className = 'status ' + (success ? 'success' : 'error');
+    }
+
+    // Carregar JSZip
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    script.onload = () => { window.JSZip = window.JSZip; };
+    document.head.appendChild(script);
+
+    // Inicializar
+    loadDefaultLogo();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+[functions.calcular-frete]
+verify_jwt = false
+entrypoint = "./functions/calcular-frete/index.ts"
